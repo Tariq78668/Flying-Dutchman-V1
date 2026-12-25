@@ -1,6 +1,8 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Login Form</title>
     <link rel="stylesheet" type="text/css" href="css/style.css" />
   </head>
@@ -10,7 +12,7 @@
     <br />
     <div class="loginForm">
       <form id="loginForm">
-        <label><b>User Name </b> </label>
+        <label for="Username"><b>User Name </b> </label>
         <input
           type="text"
           name="Username"
@@ -18,7 +20,7 @@
           placeholder="Username"
         />
         <br /><br />
-        <label><b>Password </b> </label>
+        <label for="Password"><b>Password </b> </label>
         <input
           type="Password"
           name="Password"
@@ -30,30 +32,9 @@
         <br /><br />
       </form>
     </div>
-    <script type="text/javascript" src="scripts/script.js"></script>
-    <script type="text/javascript" src="scripts/jquery-3.3.1.min.js"></script>
-    <script type="text/javascript" src="scripts/Beverages.js"></script>
-    <script type="text/javascript" src="scripts/DBLoaded.js"></script>
-    <script type="text/javascript" src="scripts/loader.js"></script>
-    <script>
-      $(document).ready(function () {
-        var loginDetails = localStorage.getItem("loggedin");
-        if (loginDetails) {
-          window.location.href = "index.html";
-        }
-
-        $("#loginForm").submit(function (event) {
-          event.preventDefault();
-          var username = event.currentTarget[0].value;
-          var password = event.currentTarget[1].value;
-          var result = loginUser(username, password);
-          if (!result) {
-            alert("Login Failed!");
-          } else {
-            window.location.href = "index.html";
-          }
-        });
-      });
-    </script>
+    <script src="scripts/jquery-3.7.1.min.js"></script>
+    <script src="scripts/DBLoaded.js"></script>
+    <script src="scripts/loader.js"></script>
+    <script src="scripts/login.js"></script>
   </body>
 </html>

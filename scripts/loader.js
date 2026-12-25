@@ -1,299 +1,135 @@
 // =====================================================================================================
-// SOme sample API functions for the Flying Dutchman data base.
+// Some sample API functions for the Flying Dutchman data base.
 // =====================================================================================================
 // Author: Lars Oestreicher, 2018
 //
 // Adapted from a mySQL data base.
 //
-// We use (global) variables to store the data. This is not generally advisable, but has the
-// advantage that the data is easy to access through simple APIs. Also, when storing as local storage,
-// all data is stored as strings, which might be adding some complexity.
+// We use (global) variables to store the data: DB (DBLoaded.js) for the users and their accounts, and
+// DB2 (Beverages.js) for the beverages. This is not generally advisable, but has the advantage that the
+// data is easy to access through simple APIs.
 //
+
+const LOGIN_KEY = "loggedin";
+const MANAGER = "0"; // the value of "credentials" for people who work at the bar
+
 function allUserNames() {
-  var nameCollect = [];
-  for (i = 0; i < DB.users.length; i++) {
-    nameCollect.push(DB.users[i].username);
-  }
-  return nameCollect;
+  return DB.users.map((user) => user.username);
+}
+
+function findUser(userName) {
+  return DB.users.find((user) => user.username === userName);
+}
+
+function findAccount(userName) {
+  const user = findUser(userName);
+  return user && DB.account.find((account) => account.user_id === user.user_id);
 }
 
 // =====================================================================================================
-// This is an example of a file that will return an array with some specific details about a
-// selected user name (not the first name/alst name). It will also add details from another "database"
-// which contains the current account status for the person.
+// Returns an array with some specific details about a selected user name (not the first name/last name).
+// It also adds the current account status from another table. Returns null if there is no such user.
 //
 function userDetails(userName) {
-  var userCollect = [];
-  var userID;
-  var userIndex;
-  var account;
-
-  // First we find the user ID of the selected user. We also save the index number for the record in the JSON
-  // structure.
-  //
-  for (i = 0; i < DB.users.length; i++) {
-    if (DB.users[i].username == userName) {
-      userID = DB.users[i].user_id;
-      userIndex = i;
-    }
+  const user = findUser(userName);
+  if (!user) {
+    return null;
   }
 
-  // We get the current account status from another table in the database, account. We store this in
-  // a variable here for convenience.
-  //
-  for (i = 0; i < DB.account.length; i++) {
-    if (DB.account[i].user_id == userID) {
-      account = DB.account[i].creditSEK;
-    }
-  }
-
-  // This is the way to add the details you want from the db into your own data structure.
-  // If you want to change the details, then just add or remove items accordingly below.
-  userCollect.push(
-    DB.users[userIndex].user_id,
-    DB.users[userIndex].username,
-    DB.users[userIndex].first_name,
-    DB.users[userIndex].last_name,
-    DB.users[userIndex].email,
-
-    account
-  );
-
-  return userCollect;
-}
-
-function loginUser(username, password) {
-  for (i = 0; i < DB.users.length; i++) {
-    if (
-      DB.users[i].username === username &&
-      DB.users[i].password === password
-    ) {
-      var result = {
-        id: DB.users[i].user_id,
-        username: DB.users[i].username,
-        firstName: DB.users[i].first_name,
-        lastName: DB.users[i].last_name,
-        email: DB.users[i].email,
-        creds: DB.users[i].credentials,
-      };
-
-      localStorage.setItem("loggedin", JSON.stringify(result));
-      return result;
-    }
-  }
-
-  return null;
+  const account = findAccount(userName);
+  return [
+    user.user_id,
+    user.username,
+    user.first_name,
+    user.last_name,
+    user.email,
+    account && account.creditSEK,
+  ];
 }
 
 // =====================================================================================================
-// This function will change the credit amount in the user's account. Note that the amount given as argument is the new
-// balance and not the changed amount (± balance).
+// This function will change the credit amount in the user's account. Note that the amount given as argument
+// is the new balance and not the changed amount (± balance). Returns false if there is no such account.
 //
 function changeBalance(userName, newAmount) {
-  // We use this variable to store the userID, since that is the link between the two data bases.
-  var userID;
-
-  // First we find the userID in the user data base.
-  //
-  for (i = 0; i < DB.users.length; i++) {
-    if (DB.users[i].username == userName) {
-      userID = DB.users[i].user_id;
-    }
-  }
-
-  // Then we match the userID with the account list.
-  // and change the account balance.
-  //
-  for (i = 0; i < DB.account.length; i++) {
-    if (DB.account[i].user_id == userID) {
-      DB.account[i].creditSEK = newAmount; // This changes the value in the JSON object.
-    }
-  }
-}
-
-// =====================================================================================================
-// Returns a list of all the names of the beverages in the database. This function can be used as a
-// recipe for similar functions.
-//
-function allBeverages() {
-  // Using a local variable to collect the items.
-  var collector = [];
-
-  // The DB is stored in the variable DB2, with "spirits" as key element. If you need to select only certain
-  // items, you may introduce filter functions in the loop... see the template within comments.
-  //
-  for (i = 0; i < DB2.spirits.length; i++) {
-    collector.push([
-      DB2.spirits[i].nr,
-      DB2.spirits[i].articleid,
-      DB2.spirits[i].name,
-      DB2.spirits[i].catgegory,
-      DB2.spirits[i].priceinclvat,
-    ]);
-  }
-  //
-  return collector;
-}
-
-// =====================================================================================================
-// This function returns the names of all strong beverages (i.e. all that contain a percentage of alcohol
-// higher than the strength given in percent.
-//
-function allStrongBeverages(strength) {
-  // Using a local variable to collect the items.
-  //
-  var collector = [];
-
-  // The DB is stored in the variable DB2, with "spirits" as key element. If you need to select only certain
-  // items, you may introduce filter functions in the loop... see the template within comments.
-  //
-  for (i = 0; i < DB2.spirits.length; i++) {
-    // We check if the percentage alcohol strength stored in the data base is lower than the
-    // given limit strength. If the limit is set to 14, also liqueuers are listed.
-    //
-    if (percentToNumber(DB2.spirits[i].alkoholhalt) > strength) {
-      // The key for the beverage name is "namn", and beverage type is "varugrupp".
-      //
-      collector.push([DB2.spirits[i].namn, DB2.spirits[i].varugrupp]);
-    }
-  }
-
-  // Don't forget to return the result.
-  //
-  return collector;
-}
-
-// =====================================================================================================
-// Lists all beverage types in the database. As you will see, there are quite a few, and you might want
-// select only a few of them for your data.
-//
-function beverageTypes() {
-  var types = [];
-  for (i = 0; i < DB2.spirits.length; i++) {
-    addToSet(types, DB2.spirits[i].catgegory);
-  }
-  return types;
-}
-
-// =====================================================================================================
-// Adds an item to a set, only if the item is not already there.
-// The set is modelled using an array.
-//
-function addToSet(set, item) {
-  if (!set.includes(item)) {
-    set.push(item);
-  }
-  return set;
-}
-
-// =====================================================================================================
-// Convenience function to change "xx%" into the percentage in whole numbers (non-strings).
-//
-function percentToNumber(percentStr) {
-  return Number(percentStr.slice(0, -1));
-}
-// Suggested simple structure:
-// [order_list : [order1:[item1, item2]], order2:[item1, item2]..]
-//Data structure
-
-var orderList = [];
-var currentCart = [];
-
-var redoList = [];
-
-function getOrderList() {
-  return orderList;
-}
-
-function getCurrentCart() {
-  return currentCart;
-}
-
-function removeItemFromCart(nrId) {
-  $.each(currentCart, function (i) {
-    if (currentCart[i].nrId == nrId) {
-      redoList.push(currentCart[i]);
-      currentCart.splice(i, 1);
-      return false;
-    }
-  });
-  if (currentCart.length < 1) {
-    toggleUndoBtn(false);
-  }
-  toggleRedoBtn(true);
-}
-
-function toggleRedoBtn(enable) {
-  if (enable) {
-    $("#btnRedo").removeClass("disabled");
-    $("#btnRedo").attr("disabled", false);
-  } else {
-    $("#btnRedo").addClass("disabled");
-    $("#btnRedo").attr("disabled", true);
-  }
-}
-
-function toggleUndoBtn(enable) {
-  if (enable) {
-    $("#btnUndo").removeClass("disabled");
-    $("#btnUndo").attr("disabled", false);
-  } else {
-    $("#btnUndo").addClass("disabled");
-    $("#btnUndo").attr("disabled", true);
-  }
-}
-
-function addToCart(item) {
-  if (currentCart.length > 9) {
-    alert("Cart can have only 10 elements!");
+  const account = findAccount(userName);
+  if (!account) {
     return false;
   }
-  var isNewItem = currentCart.find((x) => x.nrId === item.nrId);
-  if (!isNewItem) {
-    currentCart.push(item);
-  } else {
-    alert("This item is already added!");
-    return false;
-  }
-  toggleUndoBtn(true);
-
+  account.creditSEK = newAmount;
   return true;
 }
 
-function updateQuantity(nrId, updatedQty) {
-  $.each(currentCart, function (i) {
-    if (currentCart[i].nrId == nrId) {
-      currentCart[i].qty = updatedQty;
-      return false;
-    }
-  });
+// =====================================================================================================
+// Login. NOTE: this only happens in the browser and the user list is part of the page, so it does not
+// protect anything. It is fine for a school project, but not for a real bar.
+//
+function loginUser(username, password) {
+  const user = findUser(username);
+  if (!user || user.password !== password) {
+    return null;
+  }
 
-  console.log(currentCart);
+  const result = {
+    id: user.user_id,
+    username: user.username,
+    firstName: user.first_name,
+    lastName: user.last_name,
+    email: user.email,
+    creds: user.credentials,
+  };
+  localStorage.setItem(LOGIN_KEY, JSON.stringify(result));
+  return result;
 }
 
-function getTotal() {
-  let sum = 0;
-  currentCart.forEach((item) => {
-    sum += parseFloat(item.price * item.qty);
-  });
-  return sum;
+function loggedInUser() {
+  try {
+    return JSON.parse(localStorage.getItem(LOGIN_KEY));
+  } catch (error) {
+    return null; // something else was stored under this name
+  }
 }
 
-function createOrder(type, numberOfPeople) {
-  const lengthOfOrder = orderList.length;
-  orderList.push({
-    orderId: lengthOfOrder + 1,
-    items: currentCart,
-    total: getTotal(),
-    userId: 5,
-    orderType: type,
-    noOfpeople: numberOfPeople,
-  });
-  currentCart = [];
+function logoutUser() {
+  localStorage.removeItem(LOGIN_KEY);
+}
+
+function isManager(user) {
+  return Boolean(user) && user.creds === MANAGER;
 }
 
 // =====================================================================================================
+// Returns the beverages in the database, with the details that the page needs.
+//
+function allBeverages() {
+  return DB2.spirits.map((spirit) => ({
+    nr: spirit.nr,
+    name: spirit.name,
+    category: spirit.catgegory, // the key is misspelled in the database
+    price: Number(spirit.priceinclvat),
+  }));
+}
+
 // =====================================================================================================
-// END OF FILE
+// Returns the name and type of all strong beverages (i.e. all that contain a percentage of alcohol
+// higher than the strength given in percent).
+//
+function allStrongBeverages(strength) {
+  return DB2.spirits
+    .filter((spirit) => percentToNumber(spirit.alcoholstrength) > strength)
+    .map((spirit) => [spirit.name, spirit.catgegory]);
+}
+
 // =====================================================================================================
+// Lists all beverage types in the database, each of them once.
+//
+function beverageTypes() {
+  return [...new Set(DB2.spirits.map((spirit) => spirit.catgegory))];
+}
+
 // =====================================================================================================
+// Convenience function to change "xx%" into the percentage as a number.
+//
+function percentToNumber(percentStr) {
+  return parseFloat(percentStr);
+}
