@@ -30,13 +30,16 @@ body {
 
 .topnav .icon {
   display: none;
+  color: #f2f2f2;
+  padding: 14px 16px;
+  font-size: 17px;
 }
 
 @media screen and (max-width: 600px) {
   .topnav a:not(:first-child) {
     display: none;
   }
-  .topnav a.icon {
+  .topnav .icon {
     float: right;
     display: block;
   }
@@ -167,14 +170,18 @@ body {
   display: flex;
 }
 
+.order-item p {
+  font-size: 14px;
+}
+
 .item-number {
   width: 10%;
 }
 .item-name {
-  width: 35%;
+  width: 33%;
 }
 .item-price {
-  width: 25%;
+  width: 30%;
 }
 .item-quantity {
   width: 20%;
@@ -313,6 +320,12 @@ table {
   color: #aaa;
 }
 
-.lannguage-link{
+.language-link {
   color: #fff;
+}
+
+.stock {
+  max-width: 600px;
+  margin: 20px auto;
+  text-align: center;
 }

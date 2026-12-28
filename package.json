@@ -1,0 +1,9 @@
+{
+  "name": "flying-dutchman",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Order page for the bar The Flying Dutchman",
+  "scripts": {
+    "test": "node --test"
+  }
+}

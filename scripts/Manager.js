@@ -1,23 +1,18 @@
+// The stock page (Manager.html). Only for people who work at the bar.
 
-function beerQuantity() {
-    // Using a local variable to collect the items.
-
-    var collector = [];
-
-//
-    for (i = 0; i < DBstock.stock.length; i++) {
-        if (DBstock.stock[i].visible==true) {
-            collector.push([
-                articleID = DBstock.stock[i].articleid,
-                quantity = DBstock.stock[i].quantity
-            ]);
-        }
-    }
-
-
-    //
-    return collector;
+// Returns the beers in stock that may be shown.
+function visibleStock() {
+  return DBstock.stock.filter((beer) => beer.visible);
 }
 
+$(document).ready(function () {
+  if (!isManager(loggedInUser())) {
+    window.location.href = "index.html";
+    return;
+  }
 
-
+  const rows = visibleStock().map((beer) =>
+    $("<tr>").append([beer.articleid, beer.name, beer.quantity].map((value) => $("<td>").text(value)))
+  );
+  $("#stockRows").append(rows);
+});
